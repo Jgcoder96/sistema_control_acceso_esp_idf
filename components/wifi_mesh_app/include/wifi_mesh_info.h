@@ -18,6 +18,7 @@ typedef struct {
   int rssi;                           ///< Fuerza de la señal
   bool is_root;                       ///< ¿Soy yo el nodo maestro?
   bool is_internet_available;         ///< ¿Tenemos salida al exterior?
+  bool is_tods_reachable;             ///< ¿El root anunció acceso externo por ESP-WIFI-MESH?
   bool is_mesh_connected;             ///< ¿Estamos anclados a la malla?
   bool is_mqtt_connected;             ///< ¿Root conectó exitosamente al broker?
   bool is_synchronized;               ///< ¿NVS bajó toda la base de datos?

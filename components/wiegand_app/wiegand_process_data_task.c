@@ -141,7 +141,7 @@ void wiegand_process_data_task(void *pvParameters) {
       snprintf(event.card_id, sizeof(event.card_id), "%" PRIu64, card.full_id);
 
       // Decidimos: ¿Enviar o Guardar?
-      if (node_mesh_info.is_mqtt_connected) {
+      if (node_mesh_info.is_mqtt_connected && node_mesh_info.is_tods_reachable) {
           static app_packet_t data;
           memset(&data, 0, sizeof(data));
           memcpy(data.source_mac, node_mesh_info.mac, 6);

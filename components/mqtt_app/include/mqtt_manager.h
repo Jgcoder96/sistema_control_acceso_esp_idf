@@ -14,7 +14,7 @@
 /// Longitud máxima del payload entrante
 #define MAX_DATA_LEN   1024
 
-/// Estado global de la conexión MQTT
+/// Indica si el cliente recibió MQTT_EVENT_CONNECTED
 extern bool mqtt_is_started;
 
 /// Handler del cliente MQTT de ESP-IDF
@@ -33,16 +33,9 @@ typedef struct {
 /**
  * @brief Tarea asíncrona que gestiona la conexión MQTT.
  *
- * Mantiene viva la conexión al broker únicamente si el nodo es Root
- * y cuenta con acceso a Internet. Enciende o apaga el cliente dinámicamente.
- *
- * @par Tareas internas:
- * @code
- * // Bucle infinito interno:
- * if (es_root && tiene_internet && !conectado) {
- *    esp_mqtt_client_start(client);
- * }
- * @endcode
+ * Mantiene iniciado el cliente mientras el nodo sea Root. La conexión real
+ * se actualiza con eventos MQTT; el cliente reintenta cada 5 segundos cuando
+ * el broker o la conexión a Internet no están disponibles.
  */
 void mqtt_management_task(void *pvParameters);
 

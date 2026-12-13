@@ -9,12 +9,12 @@
 static const char *TAG = "SYNC_MQTT_STATUS";
 
 void sync_mqtt_status(bool status) {
-  // Actualizar la variable global accesible por otras tareas
+  bool status_changed = node_mesh_info.is_mqtt_connected != status;
   node_mesh_info.is_mqtt_connected = status;
   
-  // Avisar a la memoria NVS por si hay lecturas de tarjetas encoladas (offline)
-  // que ahora deban ser enviadas porque el MQTT acaba de conectarse
-  nvs_sync_trigger();
+  if (status_changed) {
+    nvs_sync_trigger();
+  }
 
   ESP_LOGI(TAG, "[NODE] MQTT Sync | Estado sincronizado: %s", status ? "INICIADO" : "DETENIDO");
 }

@@ -16,6 +16,31 @@ extern bool mqtt_is_started;
 
 static const char *TAG = "MQTT_STATUS_BROADCAST";
 
+static TaskHandle_t status_broadcast_task_handle = NULL;
+static portMUX_TYPE status_request_mux = portMUX_INITIALIZER_UNLOCKED;
+static bool status_update_requested = false;
+
+static bool take_status_update_request(void) {
+  bool requested;
+  portENTER_CRITICAL(&status_request_mux);
+  requested = status_update_requested;
+  status_update_requested = false;
+  portEXIT_CRITICAL(&status_request_mux);
+  return requested;
+}
+
+void request_mqtt_status_broadcast(void) {
+  TaskHandle_t task_handle;
+  portENTER_CRITICAL(&status_request_mux);
+  status_update_requested = true;
+  task_handle = status_broadcast_task_handle;
+  portEXIT_CRITICAL(&status_request_mux);
+
+  if (task_handle != NULL) {
+    xTaskNotifyGive(task_handle);
+  }
+}
+
 void send_mqtt_status_update(void) {
   app_packet_t packet;
   memset(&packet, 0, sizeof(app_packet_t));
@@ -31,12 +56,19 @@ void send_mqtt_status_update(void) {
 }
 
 void mqtt_status_broadcast_task(void *pvParameters) {
+  portENTER_CRITICAL(&status_request_mux);
+  status_broadcast_task_handle = xTaskGetCurrentTaskHandle();
+  portEXIT_CRITICAL(&status_request_mux);
+
   while (1) {
-    // Solo el Root debe emitir este broadcast, ya que es el único que
-    // gestiona la conexión real con el broker MQTT
-    if (node_mesh_info.is_root == true) {
+    bool requested = take_status_update_request();
+    if (!requested) {
+      ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+      requested = take_status_update_request();
+    }
+
+    if (requested && node_mesh_info.is_root) {
       send_mqtt_status_update();
     }
-    vTaskDelay(pdMS_TO_TICKS(30000));
   }
 }

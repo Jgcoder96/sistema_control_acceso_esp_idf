@@ -7,7 +7,7 @@
  */
 
 /// URL de conexión al broker MQTT central
-#define MQTT_BROKER_URL "mqtt://192.168.18.221:1883"
+#define MQTT_BROKER_URL "mqtt://3.148.171.181:1883"
 
 /// Tópico usado para reportar tarjetas RFID/Wiegand leídas
 #define PUBLISH_IN_TOPIC_CARD_READING "mesh/config"

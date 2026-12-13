@@ -11,17 +11,16 @@
  *
  * Utilizado para que los nodos hijos sepan si el Root actual tiene conexión.
  *
- * @par Ejemplo de disparo:
- * @code
- * // Si somos Root y acabamos de conectar MQTT:
- * mqtt_is_started = true;
- * send_mqtt_status_update(); // Avisar a todos los hijos
- * @endcode
  */
 void send_mqtt_status_update(void);
 
 /**
- * @brief Tarea asíncrona que emite periódicamente el estado MQTT.
+ * @brief Solicita a la tarea MQTT que difunda el estado actual.
+ */
+void request_mqtt_status_broadcast(void);
+
+/**
+ * @brief Tarea que difunde el estado cuando se solicita.
  */
 void mqtt_status_broadcast_task(void *pvParameters);
 

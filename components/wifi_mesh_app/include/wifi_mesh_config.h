@@ -8,6 +8,12 @@
  * @brief Credenciales y topología de la red WiFi Mesh.
  */
 
+//#define WIFI_SSID           "Sin Servicio"
+//#define WIFI_PWD            "Jesus.040620"
+
+//#define WIFI_SSID           "SovUrb"
+//#define WIFI_PWD            "Sovij000926689"
+
 #define WIFI_SSID           "Sin Servicio"
 #define WIFI_PWD            "Jesus.040620"
 

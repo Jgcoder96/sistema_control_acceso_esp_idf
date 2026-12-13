@@ -7,12 +7,13 @@
 #include "convert_data_to_json.h"
 #include "mqtt_manager.h"
 #include "wifi_mesh_tasks.h"
+#include "wifi_mesh_info.h"
 
 static const char *TAG = "MQTT_PUBLISHER";
 
 esp_err_t send_data_by_mqtt(const char *topic, const char *payload) {
   // Asegurarnos de que el cliente exista y esté iniciado antes de publicar
-  if (client == NULL || !mqtt_is_started) {
+  if (client == NULL || !mqtt_is_started || !node_mesh_info.is_tods_reachable) {
     ESP_LOGW(TAG, "[MQTT] Error de envío: El servicio MQTT no está activo");
     return ESP_FAIL;
   }
