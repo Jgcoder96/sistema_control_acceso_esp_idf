@@ -23,13 +23,15 @@ void offline_sync_task(void *pvParameters) {
     
   while (1) {
     // Si tenemos conexión completa hacia el backend, intentamos vaciar la cola
-    if (node_mesh_info.is_mqtt_connected &&
+    if (!node_mesh_info.is_config_mode &&
+        node_mesh_info.is_mqtt_connected &&
         node_mesh_info.is_tods_reachable &&
         node_mesh_info.is_mesh_connected) {
       uint16_t pending = get_offline_event_count();  
       if (pending > 0) {
         ESP_LOGI(TAG, "Conexión detectada. Sincronizando %u eventos...", pending);
         while (get_offline_event_count() > 0 &&
+               !node_mesh_info.is_config_mode &&
                node_mesh_info.is_mqtt_connected &&
                node_mesh_info.is_tods_reachable) {
           access_event_t event;

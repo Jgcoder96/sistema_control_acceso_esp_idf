@@ -15,28 +15,59 @@ static const char *TAG = "WIFI_MESH_EVENT_HANDLER";
 esp_netif_t *netif_sta = NULL;
 
 void wifi_mesh_event_handler(void *arg, esp_event_base_t event_base, int32_t event_id, void *event_data) {
-    
+  if (node_mesh_info.is_config_mode &&
+      !(event_base == MESH_EVENT && event_id == MESH_EVENT_STOPPED)) {
+    return;
+  }
+
   if (event_base == MESH_EVENT) {
     mesh_event_info_t *info = (mesh_event_info_t *)event_data;
 
     switch (event_id) {
+      case MESH_EVENT_STOPPED:
+        node_mesh_info.is_root = false;
+        node_mesh_info.is_mesh_connected = false;
+        node_mesh_info.is_internet_available = false;
+        node_mesh_info.is_tods_reachable = false;
+        node_mesh_info.is_mqtt_connected = false;
+        node_mesh_info.layer = -1;
+        nvs_sync_trigger();
+        break;
+
       case MESH_EVENT_PARENT_CONNECTED:
         node_mesh_info.is_mesh_connected = true;
         node_mesh_info.layer = info->connected.self_layer;
         node_mesh_info.is_root = esp_mesh_is_root();
 
         if (node_mesh_info.is_root) {
-          ESP_LOGI(TAG, "[WIFI_MESH] Dispositivo conectado como nodo raíz.");
+          ESP_LOGI(TAG, "[WIFI_MESH] Dispositivo conectado como nodo raíz. Capa: %u, canal: %u",
+                   info->connected.self_layer, info->connected.connected.channel);
           node_mesh_info.is_tods_reachable = false;
           // Si somos Root, pedir IP por DHCP al Router externo
           if (netif_sta) esp_netif_dhcpc_start(netif_sta);
         } else {
-          ESP_LOGI(TAG, "[WIFI_MESH] Dispositivo conectado como nodo intermedio.");
+          ESP_LOGI(TAG, "[WIFI_MESH] Dispositivo conectado como nodo intermedio. Capa: %u, canal: %u",
+                   info->connected.self_layer, info->connected.connected.channel);
           node_mesh_info.is_internet_available = false; // Solo el root sale a internet
           node_mesh_info.is_tods_reachable = false;
           node_mesh_info.is_mqtt_connected = false;
         }
         nvs_sync_trigger();
+        break;
+
+      case MESH_EVENT_NO_PARENT_FOUND:
+        ESP_LOGW(TAG, "[WIFI_MESH] No se encontró un padre Mesh tras %d escaneos.",
+                 info->no_parent.scan_times);
+        break;
+
+      case MESH_EVENT_FIND_NETWORK:
+        ESP_LOGI(TAG, "[WIFI_MESH] Malla compatible encontrada. Canal: %u, router BSSID: " MACSTR,
+                 info->find_network.channel, MAC2STR(info->find_network.router_bssid));
+        break;
+
+      case MESH_EVENT_ROOT_ADDRESS:
+        ESP_LOGI(TAG, "[WIFI_MESH] Dirección del root de esta malla: " MACSTR,
+                 MAC2STR(info->root_addr.addr));
         break;
 
       case MESH_EVENT_PARENT_DISCONNECTED:
@@ -50,7 +81,7 @@ void wifi_mesh_event_handler(void *arg, esp_event_base_t event_base, int32_t eve
         break;
 
       case MESH_EVENT_CHILD_CONNECTED:
-        if (node_mesh_info.is_root) {
+        if (node_mesh_info.is_root && !node_mesh_info.is_config_mode) {
           esp_err_t err = esp_mesh_post_toDS_state(node_mesh_info.is_tods_reachable);
           if (err != ESP_OK) {
             ESP_LOGW(TAG, "[WIFI_MESH] No se pudo enviar el estado ToDS al nuevo nodo: %s", esp_err_to_name(err));

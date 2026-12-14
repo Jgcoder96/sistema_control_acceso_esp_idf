@@ -310,6 +310,13 @@ void display_task(void *pvParameters) {
 
         buf_clear();
 
+        if (node_mesh_info.is_config_mode) {
+            buf_draw_text(3, 25, "CONFIGURACION");
+            oled_update();
+            vTaskDelay(pdMS_TO_TICKS(500));
+            continue;
+        }
+
         uint32_t current_tick = xTaskGetTickCount();
         if (current_popup != 0) {
             if (current_tick < popup_timeout_tick) {

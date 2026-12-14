@@ -21,6 +21,7 @@ typedef struct {
   bool is_tods_reachable;             ///< ¿El root anunció acceso externo por ESP-WIFI-MESH?
   bool is_mesh_connected;             ///< ¿Estamos anclados a la malla?
   bool is_mqtt_connected;             ///< ¿Root conectó exitosamente al broker?
+  volatile bool is_config_mode;       ///< Modo local de configuración
   bool is_synchronized;               ///< ¿NVS bajó toda la base de datos?
   uint16_t next_page_to_request;      ///< Paginación para Sync
 

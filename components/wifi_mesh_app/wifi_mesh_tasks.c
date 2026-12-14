@@ -20,6 +20,8 @@ void mesh_transmitter_task(void *arg) {
   app_packet_t app_packet;
   while (1) {
     if (xQueueReceive(mesh_tx_queue, &app_packet, portMAX_DELAY) == pdTRUE) {
+      if (node_mesh_info.is_config_mode) continue;
+
       // Convertir paquete de aplicación a paquete binario Mesh
       mesh_data_t data = {
         .data = (uint8_t *)&app_packet, 
@@ -50,9 +52,15 @@ void mesh_receiver_task(void *arg) {
   static mesh_packet_t q_msg; 
 
   while (1) {
+    if (node_mesh_info.is_config_mode) {
+      vTaskDelay(pdMS_TO_TICKS(100));
+      continue;
+    }
+
     mesh_data_t data = {.data = rx_buf, .size = sizeof(rx_buf)};
 
     if (esp_mesh_recv(&source_mac, &data, portMAX_DELAY, &flag, NULL, 0) == ESP_OK) {
+      if (node_mesh_info.is_config_mode) continue;
       ESP_LOGI("ROOT_RX", "[WIFI_MESH] Paquete recibido de la malla: %d bytes", data.size);
 
       memset(&q_msg, 0, sizeof(mesh_packet_t));
@@ -74,6 +82,7 @@ void mesh_processor_task(void *arg) {
   
   while (1) {
     if (xQueueReceive(mesh_rx_queue, &mesh_packet, portMAX_DELAY) == pdTRUE) {
+      if (node_mesh_info.is_config_mode) continue;
             
       if (mesh_packet.len != sizeof(app_packet_t)) {
         ESP_LOGE(TAG, "[WIFI_MESH] Tamaño de paquete inválido: %d", mesh_packet.len);

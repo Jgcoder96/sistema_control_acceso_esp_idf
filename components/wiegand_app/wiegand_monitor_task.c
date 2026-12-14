@@ -6,6 +6,7 @@
 
 #include "wiegand_internal.h"
 #include "wiegand_types.h"
+#include "wifi_mesh_info.h"
 
 #define WIEGAND_CARD_REARM_PERIOD_US 2000000ULL
 
@@ -21,6 +22,15 @@ void wiegand_monitor_task(void *pvParameters) {
   uint64_t last_card_seen_us = 0;
     
   while (1) {
+    if (node_mesh_info.is_config_mode) {
+      portENTER_CRITICAL(&g_wiegand_ctx->mux);
+      g_wiegand_ctx->bit_buffer = 0;
+      g_wiegand_ctx->bit_count = 0;
+      portEXIT_CRITICAL(&g_wiegand_ctx->mux);
+      vTaskDelay(pdMS_TO_TICKS(20));
+      continue;
+    }
+
     uint64_t now = esp_timer_get_time();
 
     // Si tenemos bits y han pasado más de 50ms (50000us) desde el último,

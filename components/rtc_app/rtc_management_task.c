@@ -41,7 +41,9 @@ void rtc_management_task(void *pvParameters) {
     uint32_t current_tick = xTaskGetTickCount() * portTICK_PERIOD_MS;
   
     // Solo el Root debe conectarse a Internet para pedir la hora
-    if (node_mesh_info.is_internet_available && node_mesh_info.is_root) {
+    if (!node_mesh_info.is_config_mode &&
+        node_mesh_info.is_internet_available &&
+        node_mesh_info.is_root) {
 
       // Sincronizar en el arranque, o si ya pasaron 24 horas (SYNC_INTERVAL_MS)
       if (set_time_at_system_startup || (current_tick - last_sync_tick >= SYNC_INTERVAL_MS)) {  

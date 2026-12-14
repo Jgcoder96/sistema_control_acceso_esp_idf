@@ -8,6 +8,7 @@
 #include "freertos/queue.h"    
 #include "driver/gpio.h"   
 #include "hardware_control_task.h"
+#include "wifi_mesh_info.h"
 
 extern QueueHandle_t hardware_control_queue;
 
@@ -25,6 +26,13 @@ void hardware_control_task(void *pvParameters) {
   while (1) {
     // Esperar comandos desde la tarea de procesamiento
     if (xQueueReceive(hardware_control_queue, &action, portMAX_DELAY) == pdTRUE) {
+      if (node_mesh_info.is_config_mode) {
+        gpio_set_level(PIN_RELE, 0);
+        gpio_set_level(PIN_LED_L2, 0);
+        gpio_set_level(PIN_LED_L1, 0);
+        continue;
+      }
+
       if (action.permitted) {
         // Acceso Permitido: Relé ON, LED Verde ON, LED Rojo OFF
         gpio_set_level(PIN_RELE, 1);
@@ -38,7 +46,9 @@ void hardware_control_task(void *pvParameters) {
       }
 
       // Mantener el estado por 3 segundos
-      vTaskDelay(pdMS_TO_TICKS(3000));
+      for (int elapsed_ms = 0; elapsed_ms < 3000 && !node_mesh_info.is_config_mode; elapsed_ms += 50) {
+        vTaskDelay(pdMS_TO_TICKS(50));
+      }
 
       // Volver a estado de reposo (Todo apagado)
       gpio_set_level(PIN_RELE, 0);

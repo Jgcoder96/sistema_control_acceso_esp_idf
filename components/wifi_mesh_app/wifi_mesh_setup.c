@@ -4,6 +4,7 @@
  */
 #include "esp_event.h"
 #include "esp_log.h"
+#include "esp_mac.h"
 #include "esp_mesh.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
@@ -33,7 +34,8 @@ static uint8_t discover_router_primary_channel(void) {
 
   if (esp_wifi_scan_get_ap_records(&ap_count, &ap_record) == ESP_OK && ap_count > 0) {
     detected_channel = ap_record.primary;
-    ESP_LOGI(TAG, "[WIFI_MESH] Router localizado con éxito. Operando en Canal: %d", detected_channel);
+    ESP_LOGI(TAG, "[WIFI_MESH] Router localizado. Canal: %u, BSSID: " MACSTR,
+             detected_channel, MAC2STR(ap_record.bssid));
   } else {
     ESP_LOGW(TAG, "[WIFI_MESH] No se encontró el Router. Usando canal predeterminado: %d", detected_channel);
   }
@@ -78,6 +80,7 @@ void wifi_mesh_setup(void) {
     
   // Configurar canal y seguridad del AP interno del Mesh
   mesh_configuration.channel = mesh_operating_channel;
+  mesh_configuration.allow_channel_switch = true;
   memcpy(mesh_configuration.mesh_ap.password, MESH_PASSWORD, strlen(MESH_PASSWORD));
   mesh_configuration.mesh_ap.max_connection = 6;
 

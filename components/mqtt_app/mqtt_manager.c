@@ -30,6 +30,7 @@ static void mqtt_event_handler(void *handler_args, esp_event_base_t base, int32_
 
   switch ((esp_mqtt_event_id_t)event_id) {
     case MQTT_EVENT_CONNECTED:
+      if (node_mesh_info.is_config_mode) break;
       mqtt_is_started = true;
       node_mesh_info.is_mqtt_connected = true;
       node_mesh_info.is_internet_available = true;
@@ -100,7 +101,7 @@ void mqtt_management_task(void *pvParameters) {
 
   while (1) {
     // Mantener MQTT activo en el root; ESP-MQTT reintenta cuando vuelve Internet.
-    bool condition_met = node_mesh_info.is_root;
+    bool condition_met = node_mesh_info.is_root && !node_mesh_info.is_config_mode;
     if (condition_met && client == NULL) {
       client = esp_mqtt_client_init(&mqtt_cfg);
       if (client != NULL) {
@@ -135,7 +136,7 @@ void mqtt_management_task(void *pvParameters) {
       }
     }
 
-    if (node_mesh_info.is_root) {
+    if (node_mesh_info.is_root && !node_mesh_info.is_config_mode) {
       static bool last_reported_status = false;
       if (last_reported_status != mqtt_is_started) {
         send_mqtt_status_update();

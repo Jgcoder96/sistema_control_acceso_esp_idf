@@ -31,9 +31,13 @@ void nvs_sync_version(void *pvParameters) {
   app_packet_t packet;
 
   while (1) {
-    if (!node_mesh_info.is_mqtt_connected || !node_mesh_info.is_tods_reachable) {
+    if (node_mesh_info.is_config_mode ||
+        !node_mesh_info.is_mqtt_connected ||
+        !node_mesh_info.is_tods_reachable) {
       ESP_LOGI(TAG, "[NVS] Esperando confirmación ToDS y MQTT activo del root.");
-      while (!node_mesh_info.is_mqtt_connected || !node_mesh_info.is_tods_reachable) {
+      while (node_mesh_info.is_config_mode ||
+             !node_mesh_info.is_mqtt_connected ||
+             !node_mesh_info.is_tods_reachable) {
         xSemaphoreTake(sync_trigger_sem, portMAX_DELAY);
       }
     } else {
@@ -52,9 +56,13 @@ void nvs_sync_version(void *pvParameters) {
 
     // Ciclo de peticiones: no sale de aquí hasta bajar toda la BD
     while (!node_mesh_info.is_synchronized) {
-      if (!node_mesh_info.is_mqtt_connected || !node_mesh_info.is_tods_reachable) {
+      if (node_mesh_info.is_config_mode ||
+          !node_mesh_info.is_mqtt_connected ||
+          !node_mesh_info.is_tods_reachable) {
         ESP_LOGW(TAG, "[NVS] ToDS o MQTT inactivo. Pausando sincronización hasta recuperar conexión.");
-        while (!node_mesh_info.is_mqtt_connected || !node_mesh_info.is_tods_reachable) {
+        while (node_mesh_info.is_config_mode ||
+               !node_mesh_info.is_mqtt_connected ||
+               !node_mesh_info.is_tods_reachable) {
           xSemaphoreTake(sync_trigger_sem, portMAX_DELAY);
         }
         continue;
@@ -88,7 +96,9 @@ void nvs_sync_version(void *pvParameters) {
 
       // Ruteo de la petición
       if (node_mesh_info.is_root) {
-        if (node_mesh_info.is_mqtt_connected && node_mesh_info.is_tods_reachable) {
+        if (!node_mesh_info.is_config_mode &&
+            node_mesh_info.is_mqtt_connected &&
+            node_mesh_info.is_tods_reachable) {
           mqtt_publisher("device/sync/request", packet);
           sent = true;
         }
@@ -110,7 +120,9 @@ void nvs_sync_version(void *pvParameters) {
       // Si recibimos la página esperada, nvs_save_permissions liberará el semáforo
       // Si no, vence el tiempo y repetimos el ciclo while
       if (xSemaphoreTake(sync_trigger_sem, pdMS_TO_TICKS(retry_ms)) == pdTRUE) {
-        if (node_mesh_info.is_mqtt_connected && node_mesh_info.is_tods_reachable) {
+        if (!node_mesh_info.is_config_mode &&
+            node_mesh_info.is_mqtt_connected &&
+            node_mesh_info.is_tods_reachable) {
           ESP_LOGI(TAG, "[NVS] Señal recibida. Procesando siguiente paso...");
         } else {
           ESP_LOGW(TAG, "[NVS] ToDS o MQTT desconectado. Se pausará la sincronización.");

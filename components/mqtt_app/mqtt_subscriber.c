@@ -11,6 +11,7 @@
 #include "mqtt_subscription_manager.h"
 #include "wifi_mesh_tasks.h"
 #include "wifi_mesh_transmission.h"
+#include "wifi_mesh_info.h"
 
 static const char *TAG = "MQTT_SUBSCRIBER";
 
@@ -22,6 +23,11 @@ void mqtt_subscription_handler_task(void *pvParameters) {
   while (1) {
     // Esperar indefinidamente (portMAX_DELAY) hasta que llegue un mensaje a la cola
     if (xQueueReceive(mqtt_subscription_queue, &received_ptr, portMAX_DELAY)) {  
+      if (node_mesh_info.is_config_mode) {
+        free(received_ptr->data);
+        free(received_ptr);
+        continue;
+      }
 
       // Intentar decodificar el payload asumiendo que es un JSON válido
       cJSON *root = cJSON_Parse(received_ptr->data);

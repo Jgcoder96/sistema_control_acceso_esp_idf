@@ -127,6 +127,8 @@ void wiegand_process_data_task(void *pvParameters) {
     
   while (1) {
     if (xQueueReceive(wiegand_reader_queue, &card, portMAX_DELAY) == pdTRUE) {
+      if (node_mesh_info.is_config_mode) continue;
+
       buzzer_app_beep(2000, 100); // Pitido corto al leer la tarjeta
       
       bool access_granted = validate_local_access(card.full_id);
@@ -141,7 +143,9 @@ void wiegand_process_data_task(void *pvParameters) {
       snprintf(event.card_id, sizeof(event.card_id), "%" PRIu64, card.full_id);
 
       // Decidimos: ¿Enviar o Guardar?
-      if (node_mesh_info.is_mqtt_connected && node_mesh_info.is_tods_reachable) {
+      if (!node_mesh_info.is_config_mode &&
+          node_mesh_info.is_mqtt_connected &&
+          node_mesh_info.is_tods_reachable) {
           static app_packet_t data;
           memset(&data, 0, sizeof(data));
           memcpy(data.source_mac, node_mesh_info.mac, 6);

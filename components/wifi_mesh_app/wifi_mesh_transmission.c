@@ -4,8 +4,11 @@
  */
 #include "app_types.h"
 #include "wifi_mesh_tasks.h"
+#include "wifi_mesh_info.h"
 
 static void send_mesh_packet(app_packet_t *packet, type_mesh_t type, const uint8_t *destination_mac, const char *payload) {
+  if (node_mesh_info.is_config_mode) return;
+
   app_packet_t app_packet = *packet;
   app_packet.type = type;
 

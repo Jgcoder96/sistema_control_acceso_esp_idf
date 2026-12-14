@@ -36,7 +36,9 @@ static void notify_server_of_successful_save(uint32_t version, bool exito) {
   // Si somos el Root, publicamos directo; si no, ruteamos por Mesh
   if (node_mesh_info.is_root) {
     mqtt_publisher("device/sync/successful", ack_packet);
-  } else if (node_mesh_info.is_mqtt_connected && node_mesh_info.is_tods_reachable) {
+  } else if (!node_mesh_info.is_config_mode &&
+             node_mesh_info.is_mqtt_connected &&
+             node_mesh_info.is_tods_reachable) {
     ack_packet.type = CHILD_TO_ROOT;
     send_upstream(&ack_packet);
   }

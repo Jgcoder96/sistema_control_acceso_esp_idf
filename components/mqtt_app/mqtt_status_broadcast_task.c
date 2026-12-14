@@ -67,7 +67,7 @@ void mqtt_status_broadcast_task(void *pvParameters) {
       requested = take_status_update_request();
     }
 
-    if (requested && node_mesh_info.is_root) {
+    if (requested && node_mesh_info.is_root && !node_mesh_info.is_config_mode) {
       send_mqtt_status_update();
     }
   }
